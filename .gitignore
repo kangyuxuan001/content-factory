@@ -1,0 +1,24 @@
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# ===== 密钥与配置（绝不能提交）=====
+.env
+.env.local
+*.key
+
+# ===== 编辑器 =====
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# ===== 项目产物 =====
+output/
+*.mp4
+*.wav
+*.log

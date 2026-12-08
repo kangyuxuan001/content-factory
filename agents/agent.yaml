@@ -1,0 +1,43 @@
+# ============================================================
+# 自媒体内容工厂 · MS-Agent 智能体配置
+# 供 agents/core.py 的 MsAgentAgent 后端使用（主线）
+# 密钥全部通过环境变量注入，本文件不出现任何真实 Key
+# ============================================================
+
+# 项目根目录。ms_agent 会把此目录插入 sys.path，用于加载 tools/ 下的插件
+local_dir: .
+
+# ---- 模型 ----
+llm:
+  # 原生支持 dashscope，无需走 OpenAI 兼容端点
+  service: dashscope
+  model: ${oc.env:MODEL_NAME,qwen-plus}
+  dashscope_api_key: ${oc.env:DASHSCOPE_API_KEY}
+  dashscope_base_url: ${oc.env:DASHSCOPE_BASE_URL,https://dashscope.aliyuncs.com/compatible-mode/v1}
+
+# ---- 生成参数 ----
+generation_config:
+  stream: false
+
+callbacks: []
+
+# 单次请求最多几轮工具调用（写作流程环节多，给 6 轮）
+max_chat_round: 6
+
+# 允许加载本地 Python 代码（tools/custom_tool.py 需要）
+trust_remote_code: true
+
+# 产物目录
+output_dir: ./output
+
+# ---- 工具 ----
+tools:
+  # 加载本地 Python 工具插件：tools/custom_tool.py
+  plugins: [tools/custom_tool]
+
+  custom_tool:
+    # 必须显式写 false，否则 ms_agent 会把它当成 MCP 服务处理
+    mcp: false
+    # 留空表示暴露 registry 中的全部工具；
+    # 若只想开放部分工具，改成 include: [word_stat, fact_scan]
+    include: []

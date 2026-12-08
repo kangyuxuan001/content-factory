@@ -1,0 +1,39 @@
+{
+  "_comment": "平台格式规则。新增平台只需在此加一条记录，代码无需修改。用例：tools/platform_spec 读取。",
+  "wechat": {
+    "name": "公众号",
+    "min_len": 800,
+    "max_len": 2000,
+    "min_paragraphs": 5,
+    "max_paragraphs": 15,
+    "allow_emoji": false,
+    "tag_count": 0,
+    "sentence_max": 45,
+    "style": "长文。用三级小标题分层，每段 3-5 句，论点完整、可引用数据与案例，结尾给一段可执行的行动建议。不使用 emoji。",
+    "structure": "开头引入痛点 → 三个左右小标题分论点 → 结尾行动建议"
+  },
+  "xiaohongshu": {
+    "name": "小红书",
+    "min_len": 300,
+    "max_len": 1000,
+    "min_paragraphs": 6,
+    "max_paragraphs": 20,
+    "allow_emoji": true,
+    "tag_count": 5,
+    "sentence_max": 25,
+    "style": "短句分列，每段一两句就换行；口语化、第一人称；可用少量 emoji 做视觉分隔；结尾放话题标签。不要书面语长句。",
+    "structure": "钩子开头 → 分段短句列点 → 结尾提问引导互动 + 5 个话题标签"
+  },
+  "douyin": {
+    "name": "抖音口播",
+    "min_len": 250,
+    "max_len": 600,
+    "min_paragraphs": 3,
+    "max_paragraphs": 8,
+    "allow_emoji": false,
+    "tag_count": 0,
+    "sentence_max": 20,
+    "style": "口播稿。全篇是可以说出来的话，句子短、有停顿感；开头 3 秒必须有钩子；不要书面语、不要括号注释、不要分点符号。",
+    "structure": "3 秒钩子 → 三个要点逐条口述 → 一句收尾行动号召"
+  }
+}
