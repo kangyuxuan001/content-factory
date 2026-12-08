@@ -2,6 +2,7 @@
 
 > 一次输入选题，产出「一篇长文 + 三个平台版本 + 一份自查报告」。
 > 大模型应用开发 · 期末大作业 · 609 组
+> 仓库：<https://github.com/kangyuxuan001/content-factory>
 
 ---
 
@@ -66,7 +67,7 @@
 ### 4.2 安装
 
 ```bash
-git clone <仓库地址>
+git clone https://github.com/kangyuxuan001/content-factory.git
 cd content-factory
 
 python -m venv .venv
