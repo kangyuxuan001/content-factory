@@ -474,8 +474,10 @@ class MockAgent:
 
         # 只在第一段塞那两句「有问题」的话：既能演示 fact_scan 的 [待核实] 标注
         # 和 compliance 的命中清单，又不至于让整篇看起来像复读机。
+        # 放在段尾而不是段首——段首是三种风格唯一「必须不同」的位置，
+        # 让一句共用的道具句占住它，界面上看第一眼又会觉得三个风格一样。
         if index == 0:
-            return f'{_NUMBER_LINE}{text}'
+            return f'{text}{_NUMBER_LINE}'
         return text
 
     def _title(self, prompt: str) -> str:
