@@ -61,7 +61,9 @@ def main() -> int:
         for key, value in output.checks.items():
             if isinstance(value, dict) and '中文字数' in value:  # adapt：每个平台一条
                 chars = value.get('中文字数', 0)
-                parts.append(f'{key}={chars}字/{"达标" if value.get("达标") else "超区间"}')
+                # checks 的键是平台代号（wechat），打印时换回中文名
+                name_cn = PLATFORM_NAMES.get(key, key)
+                parts.append(f'{name_cn}={chars}字/{"达标" if value.get("达标") else "超区间"}')
             elif isinstance(value, dict):  # 合规按类别统计
                 parts.append(f'{key}=' + '、'.join(f'{k}{v}' for k, v in value.items()))
             else:

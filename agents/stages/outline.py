@@ -67,7 +67,7 @@ def run(ctx: PipelineContext) -> StageOutput:
         platform_name=job.platform_name(job.platforms[0]),
         topic=job.topic,
         angles=angles,
-        style_hint=job.style_hint,
+        style_guide=job.style_guide,
     )
 
     raw = ctx.agent.chat(prompt)

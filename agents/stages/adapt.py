@@ -78,6 +78,7 @@ def run(ctx: PipelineContext) -> StageOutput:
         prompt = prompts.build(
             'adapt',
             platform_name=name,
+            style_guide=job.style_guide,
             rules=_rules_text(spec),
             body=body,
             min_len=spec.get('min_len', 300),

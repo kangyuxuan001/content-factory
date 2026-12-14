@@ -39,11 +39,31 @@ PLATFORM_NAMES: Dict[str, str] = {
     'douyin': '抖音',
 }
 
-#: 写作风格代号 → 提示词里用的一句话描述
+#: 写作风格代号 → 界面上显示的一句话（要短，侧栏要放得下）
 STYLE_HINTS: Dict[str, str] = {
-    'dry': '干货型：信息密度高，直接给结论和方法，少用形容词',
-    'emotional': '情绪型：先讲一个具体的场景或感受，带读者进入情境，再给方法',
-    'story': '故事型：用第一人称叙述一次经历，把方法藏在过程里',
+    'dry': '信息密度高，先给结论再给方法',
+    'emotional': '先讲场景和感受，再给方法',
+    'story': '用第一人称讲一次经历',
+}
+
+#: 写作风格代号 → 注入提示词的风格规范（要具体，模型才能照做）
+#
+# 干净利落的做法是把「开篇方式 / 人称 / 句式 / 禁用项」四件事都写死，
+# 而不是只说「干货一点」「有情绪一点」——后者模型无从下手，
+# 实测三种风格会产出高度雷同的文本（这也正是本模块存在的起因）。
+STYLE_GUIDES: Dict[str, str] = {
+    'dry': (
+        '干货型：开篇直接给结论，正文用「第一/第二/第三」这类条目推进；'
+        '多用短陈述句，不用第一人称讲自己的经历，不用感叹句和反问句'
+    ),
+    'emotional': (
+        '情绪型：开篇先描述一个具体场景和当时的感受，再转到方法；'
+        '多用第二人称「你」、反问句和感叹句，让读者觉得「被说中」'
+    ),
+    'story': (
+        '故事型：用第一人称按时间顺序讲一次完整经历（当时—过程—后来），'
+        '把方法藏在情节里，不用条目罗列，结尾落到「我现在怎么做」'
+    ),
 }
 
 
@@ -59,7 +79,13 @@ class Job:
 
     @property
     def style_hint(self) -> str:
+        """界面与导出用的一句话风格说明。"""
         return STYLE_HINTS.get(self.style, STYLE_HINTS['dry'])
+
+    @property
+    def style_guide(self) -> str:
+        """注入提示词的风格规范；没写到的风格退化成干货型。"""
+        return STYLE_GUIDES.get(self.style, STYLE_GUIDES['dry'])
 
     def platform_name(self, platform: str) -> str:
         return PLATFORM_NAMES.get(platform, platform)

@@ -46,7 +46,12 @@ def run(ctx: PipelineContext) -> StageOutput:
     body = ctx.text('quality') or ctx.text('body')
 
     digest = body[:DIGEST_CHARS].replace('\n', ' ')
-    prompt = prompts.build('title', topic=job.topic, digest=digest)
+    prompt = prompts.build(
+        'title',
+        topic=job.topic,
+        style_guide=job.style_guide,
+        digest=digest,
+    )
     raw = ctx.agent.chat(prompt)
 
     titles = _extract_titles(raw)

@@ -45,6 +45,7 @@ def run(ctx: PipelineContext) -> StageOutput:
             'body',
             topic=job.topic,
             platform_name=platform_name,
+            style_guide=job.style_guide,
             point=point,
             outline=outline_text,
             para_len=para_len,
