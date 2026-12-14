@@ -205,6 +205,8 @@ content-factory/
 │   ├── 架构设计.md            # 提交物 2（五层架构、10 步调用链、8 个异常场景）
 │   ├── 立项提案.md            # 提交物 1
 │   └── AI协作披露.md          # 提交物 5
+├── .streamlit/
+│   └── config.toml         # 界面主题（主色、字体、侧边栏底色）
 ├── .env.example
 ├── requirements.txt
 └── README.md
