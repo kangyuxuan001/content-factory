@@ -1,34 +1,75 @@
 @echo off
-chcp 65001 >nul
+setlocal enabledelayedexpansion
 cd /d "%~dp0"
+title ×ÔÃ½ÌåÄÚÈÝ¹¤³§ ¡¤ ½çÃæ
 
-REM ç”¨å¸¦ä¾èµ–çš„è§£é‡Šå™¨å¯åŠ¨ç•Œé¢ã€‚
-REM å…³é”®ç‚¹ï¼šms-agent åªè£…åœ¨é¡¹ç›®è™šæ‹ŸçŽ¯å¢ƒé‡Œï¼Œç”¨ç³»ç»Ÿ Python å¯åŠ¨ä¼šæœ‰ç•Œé¢ã€
-REM ä½†çœŸå®žæ¨¡åž‹åŽç«¯ä¸€ç”Ÿæˆå°±å…¨ç©ºï¼ˆä¾èµ–æ˜¯æ‡’åŠ è½½çš„ï¼Œå¯åŠ¨æ—¶ä¸æŠ¥é”™ï¼‰ã€‚
+REM ============================================================
+REM Ë«»÷Õâ¸öÎÄ¼þ¾ÍÄÜ´ò¿ªÏîÄ¿½çÃæ£¬²»ÐèÒª±ðÈË°ïÃ¦Æð·þÎñ¡£
+REM
+REM Á½¸ö±ØÐë´¦ÀíºÃµÄµã£º
+REM 1) ½âÊÍÆ÷£ºms-agent Ö»×°ÔÚÏîÄ¿ÐéÄâ»·¾³Àï£¬ÓÃÏµÍ³ Python Æô¶¯Ê±
+REM    ½çÃæÕÕÑùÄÜ¿ª£¬µ«Ò»ÇÐµ½¡¸ModelScope-Agent¡¹Éú³É¾ÍÁù¸ö½×¶ÎÈ«¿Õ
+REM    £¨ÒÀÀµÊÇÀÁ¼ÓÔØµÄ£¬Æô¶¯Ê±²»±¨´í£©¡£ËùÒÔÕâÀï°´Ë³ÐòÌô½âÊÍÆ÷¡£
+REM 2) ¶Ë¿Ú£ºÉÏ´ÎµÄ´°¿ÚÃ»¹Ø¸É¾»Ê± 8501 »á±»Õ¼£¬Streamlit »áÖ±½ÓÍË³ö¡£
+REM    ÕâÀï×Ô¶¯ÍùºóÕÒ¿ÕÏÐ¶Ë¿Ú£¬²¢°ÑÕæÊµµØÖ·´òÓ¡³öÀ´¡£
+REM
+REM ×¢Òâ£º±¾ÎÄ¼þ´æ³É GBK£¨cp936£©¡£Windows ¿ØÖÆÌ¨Ä¬ÈÏ´úÂëÒ³¾ÍÊÇ 936£¬
+REM ´æ UTF-8 »áÈÃ cmd °ÑÖÐÎÄ×¢ÊÍ¶Á³ÉÂÒÂë£¬½ø¶øµ±³ÉÃüÁîÈ¥Ö´ÐÐ¡£
+REM ============================================================
 
-set "PY=%~dp0.venv\Scripts\python.exe"
-if not exist "%PY%" if defined CONTENT_FACTORY_PYTHON set "PY=%CONTENT_FACTORY_PYTHON%"
-if not exist "%PY%" set "PY=%USERPROFILE%\.workbuddy\binaries\python\envs\content-factory\Scripts\python.exe"
+REM ---- 1. Ìô½âÊÍÆ÷£ºÏîÄ¿ .venv ¡ú »·¾³±äÁ¿ ¡ú ±¾»úÐéÄâ»·¾³ ¡ú PATH ----
+set "PY="
+if exist "%~dp0.venv\Scripts\python.exe" set "PY=%~dp0.venv\Scripts\python.exe"
+if not defined PY if defined CONTENT_FACTORY_PYTHON if exist "%CONTENT_FACTORY_PYTHON%" set "PY=%CONTENT_FACTORY_PYTHON%"
+if not defined PY if exist "%USERPROFILE%\.workbuddy\binaries\python\envs\content-factory\Scripts\python.exe" set "PY=%USERPROFILE%\.workbuddy\binaries\python\envs\content-factory\Scripts\python.exe"
+if not defined PY where python >nul 2>&1 && set "PY=python"
 
-if not exist "%PY%" (
-  echo [x] æ²¡æ‰¾åˆ°å¸¦ä¾èµ–çš„ Pythonã€‚
-  echo     å…ˆåœ¨è¯¥è§£é‡Šå™¨é‡Œæ‰§è¡Œï¼špip install -r requirements.txt
-  echo     æˆ–ç”¨çŽ¯å¢ƒå˜é‡æŒ‡å®šï¼šset CONTENT_FACTORY_PYTHON=^<python.exe è·¯å¾„^>
+if not defined PY (
+  echo [x] Ã»ÕÒµ½ Python ½âÊÍÆ÷¡£
+  echo     1^) ×°ÒÀÀµ£ºpip install -r requirements.txt
+  echo     2^) »òÖ¸¶¨½âÊÍÆ÷£ºset CONTENT_FACTORY_PYTHON=D:/path/to/python.exe
   pause
   exit /b 1
 )
 
-echo è§£é‡Šå™¨ï¼š%PY%
-"%PY%" -c "import streamlit" >nul 2>&1 || (
-  echo [x] è¯¥è§£é‡Šå™¨æ²¡æœ‰ streamlitï¼Œè¯·å…ˆ pip install -r requirements.txt
+echo ½âÊÍÆ÷£º%PY%
+"%PY%" -c "import streamlit" >nul 2>&1
+if errorlevel 1 (
+  echo [x] ¸Ã½âÊÍÆ÷Ã»ÓÐ streamlit£¬ÇëÏÈÖ´ÐÐ£ºpip install -r requirements.txt
   pause
   exit /b 1
 )
+
 "%PY%" -c "import ms_agent" >nul 2>&1
 if errorlevel 1 (
-  echo [!] è¯¥è§£é‡Šå™¨æ²¡æœ‰ ms_agentï¼šç•Œé¢èƒ½å¼€ï¼Œä½†ã€ŒModelScope-Agentã€åŽç«¯ä¸å¯ç”¨ã€‚
-  echo     å…ˆåœ¨ç•Œé¢é‡Œç”¨ã€Œç¦»çº¿æ¼”ç¤ºã€ï¼Œæˆ– pip install ms-agent
+  echo [!] ¸Ã½âÊÍÆ÷Ã»ÓÐ ms_agent£º½çÃæÄÜ´ò¿ª£¬µ«¡¸ModelScope-Agent¡¹ºó¶Ë»á²»¿ÉÓÃ¡£
+  echo     ½çÃæÀïÇëÏÈÓÃ¡¸ÀëÏßÑÝÊ¾¡¹£¬»òÖ´ÐÐ£ºpip install ms-agent
 )
 
-echo ç•Œé¢ï¼šhttp://127.0.0.1:8501  ^(Ctrl+C åœæ­¢^)
-"%PY%" -m streamlit run app.py --server.port 8501 --server.address 127.0.0.1
+REM ---- 2. ÕÒ¿ÕÏÐ¶Ë¿Ú£º8501 Æð£¬×î¶àÊÔµ½ 8510 ----
+set "PORT=8501"
+:findport
+netstat -ano | findstr /r /c:":!PORT! .*LISTENING" >nul
+if not errorlevel 1 (
+  set /a PORT+=1
+  if !PORT! GTR 8510 (
+    echo [x] 8501-8510 ¶¼±»Õ¼ÓÃ¡£ÏÈ°Ñ¾ÉµÄ½çÃæ´°¿Ú¹ØµôÔÙË«»÷±¾ÎÄ¼þ¡£
+    pause
+    exit /b 1
+  )
+  goto findport
+)
+
+echo.
+echo ============================================================
+echo   ½çÃæµØÖ·£º http://127.0.0.1:!PORT!
+echo   Í£Ö¹·þÎñ£º ÔÚ±¾´°¿Ú°´ Ctrl+C£¬»òÖ±½Ó¹ØµôÕâ¸ö´°¿Ú
+echo ============================================================
+echo.
+
+REM ²»¼Ó --server.headless£¬ÈÃËü×Ô¼º´ò¿ªä¯ÀÀÆ÷£»ÏëÊÖ¶¯¿ª¾Í¸´ÖÆÉÏÃæµÄµØÖ·
+"%PY%" -m streamlit run app.py --server.port !PORT! --server.address 127.0.0.1
+
+echo.
+echo ·þÎñÒÑÍ£Ö¹¡£°´ÈÎÒâ¼ü¹Ø±Õ´°¿Ú¡£
+pause >nul
