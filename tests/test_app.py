@@ -137,3 +137,50 @@ def test_platform_versions_show_real_check_numbers():
 
     chars = [m.value for m in at.metric if m.label == '中文字数']
     assert all(str(c).isdigit() and int(c) > 0 for c in chars), f'字数没读到：{chars}'
+
+
+# ---------------------------------------------------------------------------
+# 后端可用性前置检查
+#
+# 起因：用没装 ms_agent 的 Python 启动前端，切到 ModelScope-Agent 后生成，
+# 六个阶段全空（0 字 / 区间 - / 否），耗时 0.1 秒，界面上不说明原因。
+# 现在点生成前就检查，直接把「缺什么依赖、用哪个解释器启动」写在界面上。
+# ---------------------------------------------------------------------------
+
+
+def _app_module():
+    import app as module  # 直接导入会打印 ScriptRunContext 警告，属正常
+
+    return module
+
+
+def test_backend_preflight_always_allows_mock():
+    assert _app_module()._backend_problem('mock') == ''
+
+
+def test_backend_preflight_reports_missing_module(monkeypatch):
+    module = _app_module()
+    monkeypatch.setattr(module, '_module_available', lambda name: False)
+    monkeypatch.setenv('DASHSCOPE_API_KEY', 'sk-' + 'x' * 30)
+
+    problem = module._backend_problem('ms_agent')
+    assert 'ms_agent' in problem
+    assert '没有安装' in problem
+    # 报错要带上当前解释器路径，否则用户不知道自己在用哪个 Python
+    assert sys.executable in problem
+
+
+def test_backend_preflight_reports_missing_key(monkeypatch):
+    module = _app_module()
+    monkeypatch.setattr(module, '_module_available', lambda name: True)
+    monkeypatch.delenv('DASHSCOPE_API_KEY', raising=False)
+
+    assert 'DASHSCOPE_API_KEY' in module._backend_problem('openai_compat')
+
+
+def test_backend_preflight_passes_when_ready(monkeypatch):
+    module = _app_module()
+    monkeypatch.setattr(module, '_module_available', lambda name: True)
+    monkeypatch.setenv('DASHSCOPE_API_KEY', 'sk-' + 'x' * 30)
+
+    assert module._backend_problem('ms_agent') == ''

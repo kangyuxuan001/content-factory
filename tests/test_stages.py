@@ -15,6 +15,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from agents.core import AgentError  # noqa: E402
 from agents.mock import MockAgent  # noqa: E402
 from agents.pipeline import Pipeline  # noqa: E402
 from agents.stages.outline import MAX_POINT_CHARS, parse_points  # noqa: E402
@@ -191,3 +192,43 @@ def test_compliance_scans_body_and_every_version():
     result = _run(MockAgent())
     checks = result.stages['compliance'].checks
     assert checks['涉及版本数'] == 4  # 正文 + 三个平台版本
+
+
+# ---------------------------------------------------------------------------
+# 环境类错误不该被阶段容错吞掉
+# ---------------------------------------------------------------------------
+
+
+def test_agent_error_is_not_swallowed_by_body_stage():
+    """依赖缺失 / Key 无效要「快速失败」，不能变成「这几段写得不好」。
+
+    实测踩过的坑：用没装 ms_agent 的 Python 启动前端，切到 ModelScope-Agent 后
+    六个阶段全空、耗时 0.1 秒，界面上只看到「有阶段失败」和一堆 0，
+    看不出真正原因是依赖缺失——因为 body / adapt 把 AgentError 当普通异常吞了。
+    """
+
+    class BrokenAgent(MockAgent):
+        def chat(self, message, history=None):
+            raise AgentError('未安装 ms_agent。')
+
+    result = _run(BrokenAgent(), _job(platforms=['wechat']))
+
+    assert result.stages['outline'].status is StageStatus.FAILED
+    # 关键：不是 degraded，也不是「3 个空版本」
+    assert result.stages['body'].status is StageStatus.FAILED
+    assert '未安装 ms_agent' in result.stages['body'].warnings[0]
+
+
+def test_agent_error_is_not_swallowed_by_adapt_stage():
+    """adapt 单平台失败可以降级，但环境错误必须抛出。"""
+
+    class FailAtAdapt(MockAgent):
+        def chat(self, message, history=None):
+            if '把下面这篇正文改写成' in message:
+                raise AgentError('DASHSCOPE_API_KEY 无效')
+            return super().chat(message, history)
+
+    result = _run(FailAtAdapt(), _job(platforms=['wechat', 'xiaohongshu']))
+
+    assert result.stages['adapt'].status is StageStatus.FAILED
+    assert 'DASHSCOPE_API_KEY 无效' in result.stages['adapt'].warnings[0]

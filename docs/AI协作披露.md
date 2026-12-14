@@ -136,6 +136,14 @@
 - **验证**：`tests/test_styles.py` 9 个测试函数、16 个用例（模板必含风格、流水线每次请求必带风格、三风格的大纲/正文/标题/三平台版本互不相同、改写后仍能找到风格标志句）；`pytest -q` → 79 passed。
 - **复盘**：这是**只有人试用才会发现的问题**——测试全绿、文档齐全、每个字段都有校验，但「三个选项是不是真的有区别」不在任何断言里。发现后补的断言才让它变成可回归的问题。
 
+### 4.12 用错解释器启动：六个阶段全空，界面不说原因
+
+- **症状**：由人试用时发现——界面一切到「ModelScope-Agent」生成「介绍湛江」，0.1 秒就结束，顶部写「有阶段失败：outline、title」，平台版本全是 `0` 字、区间 `-`、是否达标 `否`。看起来像 Key 失效或模型不干活。
+- **定位**：`ms_agent` 是懒加载的（第一次 `chat()` 才 `import`），AI 用系统 Python 起了前端，那里没有 `ms_agent`；每次调用瞬间抛 `AgentError`，被 `body` / `adapt` 的「单段/单平台失败不影响全局」容错吞成降级，于是每个阶段都产出空内容。同一份 `.env`、同一个 Key，换成项目虚拟环境跑冒烟测试立刻通过（工具链返回 `96`），证明不是模型问题。
+- **修法**：①`app.py` 加 `_backend_problem()` 前置自检，点生成前检查依赖包与 Key，不可用就直接给出缺什么、当前解释器路径、该用什么命令，不再白跑一遍；②`body` / `adapt` 遇到 `AgentError` 直接抛出，环境错误不再伪装成「这段写得不好」；③失败 banner 附带首条原因，不只有阶段名；④补 `启动界面.bat`，自动挑带依赖的解释器。
+- **验证**：`test_backend_preflight_reports_missing_module` / `_reports_missing_key` / `_always_allows_mock` / `_passes_when_ready`，以及 `test_agent_error_is_not_swallowed_by_body_stage` / `_by_adapt_stage`；`pytest -q` → 85 passed。
+- **复盘**：容错的代价是**把环境错误也一起吞掉**。「单段失败不中断全文」是对的，但它必须区分「模型这次写得不好」和「这台机器根本跑不了」——前者降级，后者快速失败。这个边界当初没写进代码，因为没有真实环境错位就不暴露。
+
 ---
 
 ## 五、AI 没做、也不该由 AI 做的事
@@ -154,7 +162,7 @@
 
 | 证据 | 命令 | 预期 |
 |---|---|---|
-| 单元/集成测试（79 用例，无需 Key） | `pytest -q` | `79 passed` |
+| 单元/集成测试（85 用例，无需 Key） | `pytest -q` | `85 passed` |
 | 离线全流程（无需 Key、无需网络） | `python scripts/offline_demo.py` | 六阶段全「通过」，总耗时约 10ms |
 | 真实模型 + 工具链路（需 Key） | `python scripts/smoke_test.py ms_agent` | 模型调用 `content_factory---calculator` 并答 `96` |
 

@@ -14,6 +14,7 @@ from __future__ import annotations
 from typing import List
 
 from agents import prompts
+from agents.core import AgentError
 from agents.types import PipelineContext, StageOutput, StageStatus, Timer
 
 #: 单段最少字数，低于此值视为生成失败
@@ -52,6 +53,10 @@ def run(ctx: PipelineContext) -> StageOutput:
         )
         try:
             paragraph = ctx.agent.chat(prompt).strip()
+        except AgentError:
+            # 依赖缺失 / Key 无效这类环境问题不是「这一段写得不好」，
+            # 重试和占位都没意义，直接抛出去让界面显示真正原因。
+            raise
         except Exception as exc:  # noqa: BLE001 - 单段失败不应中断全文
             paragraph = ''
             failed.append(index)

@@ -19,6 +19,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import sys
@@ -183,6 +184,7 @@ div[data-testid="stDataFrame"]{border:1px solid var(--line); border-radius:12px;
 .banner.ok{background:#f2faf6; border-color:#bfe6d4; color:var(--ok);}
 .banner.warn{background:#fffaf0; border-color:#f2e0b8; color:var(--warn);}
 .banner.err{background:#fef3f2; border-color:#f5c9c4; color:var(--err);}
+.banner .hint{display:inline-block; margin-top:4px; font-size:12px; font-weight:400; opacity:.85;}
 .sec{
   font-size:.78rem; font-weight:700; letter-spacing:.06em; color:var(--ink-3);
   text-transform:uppercase; margin:1.4rem 0 .55rem;
@@ -212,6 +214,53 @@ _BACKENDS = {
 }
 
 _PLATFORM_ICON = {"wechat": "🟢", "xiaohongshu": "🔴", "douyin": "⚫"}
+
+#: 每个真实后端需要哪个包才能跑（mock 不需要）
+_BACKEND_MODULE = {"ms_agent": "ms_agent", "openai_compat": "openai"}
+
+
+def _module_available(name: str) -> bool:
+    """判断当前解释器里能不能 import 某个包。
+
+    抽成单独函数是为了可测：测试里换成假数据，不必真的装/卸依赖。
+    """
+    try:
+        return importlib.util.find_spec(name) is not None
+    except (ImportError, ValueError):  # pragma: no cover - 极端环境
+        return False
+
+
+def _backend_problem(backend: str) -> str:
+    """检查所选后端在当前解释器里是否真能用，返回给用户看的原因（空串=可用）。
+
+    为什么要在生成前检查：``ms_agent`` 是懒加载的（第一次 ``chat()`` 才 import），
+    所以「装错了 Python」不会在启动时报错，而是在每个阶段里各抛一次
+    ``AgentError``，被阶段的容错吞成「失败/降级」——界面上只看到 0 字和
+    「区间 -」，看不出真正原因是依赖缺失。实测踩过一次：用系统 Python 起的前端，
+    切到 ModelScope-Agent 后六个阶段全空，耗时 0.1 秒。
+    """
+    if backend == "mock":
+        return ""
+
+    module = _BACKEND_MODULE.get(backend, "")
+    if module and not _module_available(module):
+        return (
+            f"当前 Python 没有安装 `{module}`，无法使用「{_BACKENDS[backend]}」后端。"
+            f"（解释器：`{sys.executable}`）"
+        )
+
+    key = os.getenv("DASHSCOPE_API_KEY", "")
+    if not (key.startswith("sk-") and len(key) > 20):
+        return "未读到有效的 DASHSCOPE_API_KEY，真实模型后端不可用。"
+    return ""
+
+
+def _launch_hint() -> str:
+    """把「用哪个解释器启动」写成人能直接复制的命令。"""
+    venv = os.getenv("CONTENT_FACTORY_PYTHON", "")
+    if venv and os.path.exists(venv):
+        return f'"{venv}" -m streamlit run app.py'
+    return "用项目虚拟环境启动：<项目>/.venv/Scripts/python -m streamlit run app.py"
 
 
 # ---------------------------------------------------------------------------
@@ -271,8 +320,15 @@ def _sidebar() -> dict:
             st.warning("未读到 DASHSCOPE_API_KEY，可切「离线演示」。")
             st.caption(f"模型 `{model}`")
 
-        if backend != "mock":
-            st.info("一次完整生成约 8–12 次调用、数分钟。只想看界面就切「离线演示」。")
+        # 依赖缺失比 Key 更容易被忽略：切后端才炸，而且报错会被阶段容错吞掉
+        problem = _backend_problem(backend)
+        if problem:
+            st.error(problem)
+            st.caption("改用「离线演示」，或按 README 用项目虚拟环境启动。")
+        elif backend == "mock":
+            st.caption("离线演示：只替换模型回什么，其余全真跑。")
+        else:
+            st.caption(f"后端依赖 `{_BACKEND_MODULE[backend]}` 就绪 · 一次生成约 8–12 次调用")
 
         st.markdown("## ③ 工具能力")
         with st.expander("本次会用到 7 个工具", expanded=False):
@@ -358,11 +414,24 @@ def _run_pipeline(job: Job, backend: str) -> tuple:
 
 
 def _banner(result) -> None:
-    """一句话说清整体状态：通过 / 降级 / 失败。"""
+    """一句话说清整体状态：通过 / 降级 / 失败。
+
+    失败时不能只报阶段名——用户看到「outline、title 失败」无从判断是选题问题
+    还是环境问题。带一条原因（阶段 warnings 的第一条）才能自助定位。
+    """
     if result.failed:
         bad = [n for n, o in result.stages.items() if o.status is StageStatus.FAILED]
+        reason = next(
+            (
+                (o.warnings or ["未返回原因"])[0][:160]
+                for o in result.stages.values()
+                if o.status is StageStatus.FAILED
+            ),
+            "",
+        )
         st.markdown(
-            f'<div class="banner err">❌ 有阶段失败：{"、".join(bad)}，结果可能不完整。</div>',
+            f'<div class="banner err">❌ 有阶段失败：{"、".join(bad)}，结果可能不完整。'
+            f'<br><span class="hint">原因：{reason}</span></div>',
             unsafe_allow_html=True,
         )
     elif result.degraded:
@@ -648,6 +717,13 @@ def main() -> None:
         return
     if not params["platforms"]:
         st.error("至少选一个目标平台。")
+        return
+
+    # 后端不可用就别跑了：跑一遍只会得到六个空阶段，反而看不出原因
+    problem = _backend_problem(params["backend"])
+    if problem:
+        st.error(problem)
+        st.caption(f"修复方式：{_launch_hint()}；或把后端切到「离线演示」先看界面。")
         return
 
     job = Job(

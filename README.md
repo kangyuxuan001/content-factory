@@ -50,7 +50,7 @@
 | 工具层 | 自研 7 个工具（含 Aho-Corasick 多模式匹配） | — | 判定必须由代码做，不能由模型自评；纯本地、零网络、可单测 |
 | 前端 | Streamlit | 1.68.0 | 一个脚本出界面，进度条与 Tab 都够用，不写前端也能答辩 |
 | 配置 | OmegaConf + python-dotenv | — | `ms-agent` 要求 `DictConfig`；Key 走 `.env`，不入库 |
-| 测试 | pytest（79 用例）+ Streamlit `AppTest` | 9.x | 工具/阶段/流水线/界面四层都能离线测，不需要 Key |
+| 测试 | pytest（85 用例）+ Streamlit `AppTest` | 9.x | 工具/阶段/流水线/界面四层都能离线测，不需要 Key |
 
 ---
 
@@ -99,11 +99,21 @@ MODEL_NAME=qwen-plus
 
 **Web 界面（主要入口）**
 
+Windows 双击项目根目录的 **`启动界面.bat`** 即可（它会挑对解释器并提示缺什么）。
+命令行等价写法：
+
 ```bash
-streamlit run app.py
+# ⚠️ 用装了依赖的那个解释器，不要用系统 Python
+<项目虚拟环境>/Scripts/python -m streamlit run app.py
 ```
 
-浏览器自动打开 `http://localhost:8501`。侧边栏「后端」有三档：
+> **为什么强调解释器**：`ms-agent` 是懒加载的（第一次调用模型才 `import`），
+> 用系统 Python 启动时界面能正常打开，但一切到「ModelScope-Agent」生成，
+> 六个阶段会全部失败/降级、耗时 0.1 秒。现在界面在点「开始生成」前会先自检，
+> 不可用就直接告诉你缺哪个包、该用哪个解释器（见 `_backend_problem`）。
+> 自检命令行：`<python> -c "import ms_agent, streamlit"`。
+
+浏览器打开 `http://127.0.0.1:8501`。侧边栏「后端」有三档：
 
 | 后端 | 说明 | 需要 Key |
 |---|---|---|
@@ -201,6 +211,7 @@ $ python scripts/smoke_test.py ms_agent
 
 ```
 content-factory/
+├── 启动界面.bat              # Windows 双击启动：自动选对解释器并提示缺什么
 ├── app.py                    # Streamlit 入口：侧边栏参数 + 四 Tab 结果区
 ├── agents/
 │   ├── core.py               # 两个后端实现同一接口（chat / ask_with_tools / available_tools）
@@ -363,7 +374,7 @@ tools:
 ## 八、测试
 
 ```bash
-pytest -v            # 79 个用例，全部离线，不需要 Key
+pytest -v            # 85 个用例，全部离线，不需要 Key
 pytest tests/test_app.py -v      # 只跑界面测试（AppTest 真渲染）
 ```
 
@@ -372,7 +383,7 @@ pytest tests/test_app.py -v      # 只跑界面测试（AppTest 真渲染）
 ```
 $ pytest tests -q
 ..............................................................  [100%]
-79 passed in 4.5s
+85 passed in 5.3s
 ```
 
 覆盖范围（每个用例都由一次真实踩坑换来）：

@@ -14,6 +14,7 @@ from __future__ import annotations
 from typing import Any, Dict, List
 
 from agents import prompts
+from agents.core import AgentError
 from agents.types import PLATFORM_NAMES, PipelineContext, StageOutput, StageStatus, Timer
 
 
@@ -91,6 +92,10 @@ def run(ctx: PipelineContext) -> StageOutput:
 
         try:
             text = ctx.agent.chat(prompt).strip()
+        except AgentError:
+            # 环境问题（没装依赖 / Key 无效）不该变成「这个平台版本是空的」，
+            # 否则界面上只会看到 0 字和「区间 -」，看不出真正原因。
+            raise
         except Exception as exc:  # noqa: BLE001 - 单平台失败不影响其他平台
             warnings.append(f'{name}版改写失败：{exc}')
             versions[platform] = ''
