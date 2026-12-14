@@ -1,6 +1,6 @@
 """自媒体内容工厂 · 前端界面
 
-一行切题 → 六个阶段 → 一份长文 + 三个平台版本 + 一份自查报告。
+一次选题 → 六个阶段 → 一份长文 + 三个平台版本 + 一份自查报告。
 
 运行：
 
@@ -46,7 +46,150 @@ st.set_page_config(
     page_title="自媒体内容工厂",
     page_icon="✍️",
     layout="wide",
+    initial_sidebar_state="expanded",
 )
+
+# ---------------------------------------------------------------------------
+# 视觉样式：只做「读得清、看起来不像默认模板」，不引入任何前端框架
+# ---------------------------------------------------------------------------
+
+_CSS = """
+<style>
+:root{
+  --ink:#1b2130; --ink-2:#5b6478; --ink-3:#8a93a6;
+  --line:#e8eaf0; --bg:#ffffff; --soft:#f7f8fa;
+  --accent:#c8492a; --accent-soft:#fdf0ec;
+  --ok:#1a7f5a; --warn:#9a6700; --err:#b42318;
+}
+
+/* 正文字体与行高：中文优先系统字体，避免默认字体偏细 */
+html, body, [class*="css"]{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",
+              "Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+.block-container{padding-top:2.2rem; padding-bottom:3rem; max-width:1180px;}
+#MainMenu, footer{visibility:hidden;}   /* 去掉无关的默认脚注 */
+
+/* 顶部主标题：加大字号与字重，去掉默认的弱化色 */
+h1{
+  font-size:2.05rem !important; letter-spacing:-.02em;
+  color:var(--ink); font-weight:800; padding-bottom:.1rem;
+}
+
+/* 侧边栏：浅灰底 + 细分隔线，和主区拉开层次 */
+section[data-testid="stSidebar"]{
+  background:var(--soft); border-right:1px solid var(--line);
+}
+/* 标签与控件之间留出呼吸，默认贴得太紧 */
+section[data-testid="stSidebar"] div[data-testid="stWidgetLabel"]{
+  margin-bottom:.3rem;
+}
+section[data-testid="stSidebar"] div[data-testid="stSelectbox"],
+section[data-testid="stSidebar"] div[data-testid="stMultiSelect"]{
+  margin-bottom:.55rem;
+}
+/* 多选标签改成浅底描边，避免三块实心红压过主按钮 */
+span[data-baseweb="tag"]{
+  background:var(--accent-soft) !important;
+  border:1px solid #f0d9d1 !important;
+  color:var(--accent) !important;
+  font-weight:600;
+}
+span[data-baseweb="tag"] svg{ fill:var(--accent) !important; }
+section[data-testid="stSidebar"] .block-container{padding-top:1.6rem;}
+section[data-testid="stSidebar"] h2{
+  font-size:.82rem !important; letter-spacing:.08em; text-transform:uppercase;
+  color:var(--ink-3); font-weight:700; margin:1.1rem 0 .4rem;
+}
+
+/* 表单做成一张卡 */
+div[data-testid="stForm"]{
+  border:1px solid var(--line); border-radius:16px; padding:20px 22px 18px;
+  background:var(--bg); box-shadow:0 1px 2px rgba(16,24,40,.04);
+}
+
+/* 指标卡 */
+div[data-testid="stMetric"]{
+  background:var(--bg); border:1px solid var(--line); border-radius:14px;
+  padding:14px 16px; box-shadow:0 1px 2px rgba(16,24,40,.04);
+}
+div[data-testid="stMetricLabel"] p{
+  font-size:.78rem !important; color:var(--ink-3) !important;
+  letter-spacing:.04em; font-weight:600;
+}
+div[data-testid="stMetricValue"]{
+  font-size:1.5rem !important; color:var(--ink) !important; font-weight:750;
+}
+
+/* 主按钮：圆角 + 主色，宽度撑满 */
+.stButton>button, .stDownloadButton>button, div[data-testid="stFormSubmitButton"]>button{
+  border-radius:11px; font-weight:650; letter-spacing:.01em;
+  padding:.55rem 1rem; border:1px solid var(--line);
+}
+div[data-testid="stFormSubmitButton"]>button{
+  background:var(--accent); color:#fff; border:none; box-shadow:0 2px 8px rgba(200,73,42,.22);
+}
+div[data-testid="stFormSubmitButton"]>button:hover{
+  background:#b13f22; color:#fff;
+}
+
+/* 页签：胶囊态，选中用浅主色底 */
+.stTabs [data-baseweb="tab-list"]{gap:6px; border-bottom:1px solid var(--line);}
+.stTabs [data-baseweb="tab"]{
+  border-radius:10px 10px 0 0; padding:8px 16px; font-weight:600;
+  color:var(--ink-2); background:transparent;
+}
+.stTabs [aria-selected="true"]{
+  background:var(--accent-soft); color:var(--accent) !important;
+}
+
+/* 数据表：去重边框，表头浅底 */
+div[data-testid="stDataFrame"]{border:1px solid var(--line); border-radius:12px;}
+
+/* 自定义块：hero / chip / card / 状态条 */
+.hero{
+  border:1px solid var(--line); border-left:4px solid var(--accent);
+  border-radius:14px; padding:18px 22px;
+  background:linear-gradient(135deg,#fdf7f4 0%,#fbfbfd 55%,#f4f7fb 100%);
+  margin:.2rem 0 1.1rem;
+}
+.hero p{margin:.35rem 0 0; color:var(--ink-2); font-size:.95rem; line-height:1.65;}
+.chips{margin-top:.75rem; display:flex; flex-wrap:wrap; gap:.4rem;}
+.chip{
+  font-size:.76rem; font-weight:600; color:#7a3b28; background:#fff;
+  border:1px solid #f0d9d1; border-radius:999px; padding:.22rem .62rem;
+}
+.chip.grey{color:var(--ink-2); border-color:var(--line);}
+.card{
+  border:1px solid var(--line); border-top:3px solid #f0d9d1;
+  border-radius:14px; padding:14px 16px;
+  background:var(--bg); height:100%;
+}
+.card .n{
+  font-size:.72rem; font-weight:800; color:var(--accent);
+  letter-spacing:.1em; text-transform:uppercase;
+}
+.card h4{margin:.35rem 0 .3rem; font-size:.98rem; color:var(--ink); font-weight:700;}
+.card p{margin:0; font-size:.84rem; color:var(--ink-2); line-height:1.6;}
+.banner{
+  border-radius:12px; padding:11px 14px; font-size:.88rem; font-weight:600;
+  border:1px solid; margin:.2rem 0 1rem;
+}
+.banner.ok{background:#f2faf6; border-color:#bfe6d4; color:var(--ok);}
+.banner.warn{background:#fffaf0; border-color:#f2e0b8; color:var(--warn);}
+.banner.err{background:#fef3f2; border-color:#f5c9c4; color:var(--err);}
+.sec{
+  font-size:.78rem; font-weight:700; letter-spacing:.06em; color:var(--ink-3);
+  text-transform:uppercase; margin:1.4rem 0 .55rem;
+}
+.hitword{
+  background:var(--accent-soft); color:var(--accent); border-radius:5px;
+  padding:0 .22rem; font-weight:700;
+}
+.foot{color:var(--ink-3); font-size:.78rem; margin-top:1.2rem;}
+</style>
+"""
+st.markdown(_CSS, unsafe_allow_html=True)
 
 # 状态中文名与图标，界面与导出共用
 _STATUS_BADGE = {
@@ -58,10 +201,12 @@ _STATUS_BADGE = {
 }
 
 _BACKENDS = {
-    "ms_agent": "ModelScope-Agent 框架（课程要求，默认）",
-    "openai_compat": "OpenAI 兼容端点（自管 function calling，排障用）",
-    "mock": "离线演示（不调用模型、不消耗 token）",
+    "ms_agent": "ModelScope-Agent（课程要求）",
+    "openai_compat": "OpenAI 兼容端点",
+    "mock": "离线演示（不耗 token）",
 }
+
+_PLATFORM_ICON = {"wechat": "🟢", "xiaohongshu": "🔴", "douyin": "⚫"}
 
 
 # ---------------------------------------------------------------------------
@@ -72,20 +217,25 @@ _BACKENDS = {
 def _sidebar() -> dict:
     """渲染侧边栏，返回本次任务的参数。"""
     with st.sidebar:
-        st.header("① 任务参数")
+        st.markdown("## ① 任务参数")
 
+        default_backend = os.getenv('DEFAULT_BACKEND', 'ms_agent')
+        if default_backend not in _BACKENDS:
+            default_backend = 'ms_agent'
         backend = st.selectbox(
             "后端",
             list(_BACKENDS),
+            index=list(_BACKENDS).index(default_backend),
             format_func=lambda k: _BACKENDS[k],
-            help="答辩现场建议先用「离线演示」跑一遍确认界面，再切真实模型看效果。",
+            help="离线演示：不调用模型、不消耗 token，13 毫秒出结果；"
+                 "ModelScope-Agent：课程要求的框架，真实调用模型。",
         )
 
         platforms = st.multiselect(
             "目标平台",
             list(PLATFORM_NAMES),
             default=list(PLATFORM_NAMES),
-            format_func=lambda k: PLATFORM_NAMES[k],
+            format_func=lambda k: f"{_PLATFORM_ICON.get(k, '•')} {PLATFORM_NAMES[k]}",
             help="每个平台一次改写调用，平台越多耗时越长。",
         )
 
@@ -103,29 +253,24 @@ def _sidebar() -> dict:
             max_value=2000,
             value=1200,
             step=100,
-            help="正文按分论点均分到每一段，单段目标 = 篇幅 / 分论点数。",
+            help="正文按分论点均分到每一段，单段目标 = 篇幅 ÷ 分论点数。",
         )
 
-        st.divider()
-        st.header("② 环境自检")
+        st.markdown("## ② 环境自检")
         key = os.getenv("DASHSCOPE_API_KEY", "")
         if key.startswith("sk-") and len(key) > 20:
             st.success(f"API Key 已配置（{key[:6]}…{key[-4:]}）")
         else:
-            st.warning("未读到 DASHSCOPE_API_KEY，真实模型不可用，可切「离线演示」。")
+            st.warning("未读到 DASHSCOPE_API_KEY，可切「离线演示」。")
         st.caption(f"模型：`{os.getenv('MODEL_NAME', 'qwen-plus')}`")
 
         if backend != "mock":
-            st.info(
-                "真实模型一次完整生成约 8–12 次调用。"
-                "若只做界面演示，请切到「离线演示」。"
-            )
+            st.info("一次完整生成约 8–12 次调用、数分钟。只想看界面就切「离线演示」。")
 
-        st.divider()
-        st.header("③ 工具能力")
+        st.markdown("## ③ 工具能力")
         with st.expander("本次会用到 7 个工具", expanded=False):
             for name, desc in _TOOL_DOCS:
-                st.markdown(f"- **`{name}`** — {desc}")
+                st.markdown(f"**`{name}`** · {desc}")
 
     return {
         "backend": backend,
@@ -136,13 +281,13 @@ def _sidebar() -> dict:
 
 
 _TOOL_DOCS = [
-    ("topic_hint", "按选题给出切入角度（查 topics.json）"),
-    ("word_stat", "字数、句长、段落数、口语度"),
-    ("title_score", "按 title_rules.json 给标题打分排序"),
-    ("platform_spec", "读取平台的字数/段落/标签硬规则"),
-    ("fact_scan", "扫「带数字没出处」的句子并标注 [待核实]"),
-    ("compliance_scan", "AC 自动机扫敏感词，给替换建议"),
-    ("calculator", "安全表达式求值（框架能力验证用）"),
+    ("topic_hint", "按选题给切入角度"),
+    ("word_stat", "字数、句长、段落数"),
+    ("title_score", "按规则给标题打分"),
+    ("platform_spec", "读平台字数/标签硬规则"),
+    ("fact_scan", "标「有数字没出处」"),
+    ("compliance_scan", "AC 自动机扫敏感词"),
+    ("calculator", "安全求值（链路验证）"),
 ]
 
 
@@ -205,21 +350,29 @@ def _run_pipeline(job: Job, backend: str) -> tuple:
 # ---------------------------------------------------------------------------
 
 
-def _render_stage_table(result) -> None:
-    """阶段一览：状态、耗时、校验项。答辩时这一块最能说明「流程可控」。"""
-    rows = []
-    for name, output in result.stages.items():
-        rows.append(
-            {
-                "阶段": name,
-                "状态": _STATUS_BADGE.get(output.status, output.status.value),
-                "耗时(ms)": output.elapsed_ms,
-                "重试": output.attempts,
-                "校验项": json.dumps(output.checks, ensure_ascii=False, default=str),
-                "提醒": "；".join(output.warnings),
-            }
+def _banner(result) -> None:
+    """一句话说清整体状态：通过 / 降级 / 失败。"""
+    if result.failed:
+        bad = [n for n, o in result.stages.items() if o.status is StageStatus.FAILED]
+        st.markdown(
+            f'<div class="banner err">❌ 有阶段失败：{"、".join(bad)}，结果可能不完整。</div>',
+            unsafe_allow_html=True,
         )
-    st.dataframe(rows, width='stretch', hide_index=True)
+    elif result.degraded:
+        detail = "；".join(
+            f"{n}（{'；'.join(o.warnings[:2])}）"
+            for n, o in result.stages.items()
+            if o.status is StageStatus.DEGRADED
+        )
+        st.markdown(
+            f'<div class="banner warn">⚠️ 有阶段降级，已带着标注继续：{detail}</div>',
+            unsafe_allow_html=True,
+        )
+    else:
+        st.markdown(
+            '<div class="banner ok">✅ 六个阶段全部通过：产出可直接使用，自查报告见 ④。</div>',
+            unsafe_allow_html=True,
+        )
 
 
 def _render_versions(result) -> None:
@@ -228,26 +381,28 @@ def _render_versions(result) -> None:
         st.warning("没有生成平台版本（adapt 阶段失败）。")
         return
 
-    tabs = st.tabs([PLATFORM_NAMES.get(k, k) for k in versions])
+    tabs = st.tabs(
+        [f"{_PLATFORM_ICON.get(k, '•')} {PLATFORM_NAMES.get(k, k)}" for k in versions]
+    )
     for tab, (platform, text) in zip(tabs, versions.items()):
         with tab:
-            spec_check = result.stages["adapt"].checks.get(
-                PLATFORM_NAMES.get(platform, platform), {}
-            )
+            name = PLATFORM_NAMES.get(platform, platform)
+            spec_check = result.stages["adapt"].checks.get(name, {})
             cols = st.columns(4)
             cols[0].metric("中文字数", spec_check.get("中文字数", 0))
-            cols[1].metric("区间", spec_check.get("区间", "-"))
-            cols[2].metric("达标", "是" if spec_check.get("达标") else "否")
+            cols[1].metric("平台区间", spec_check.get("区间", "-"))
+            cols[2].metric("是否达标", "是" if spec_check.get("达标") else "否")
             cols[3].metric("段落数", len([p for p in text.split("\n\n") if p.strip()]))
+
             st.text_area(
                 "正文",
                 text,
-                height=420,
+                height=400,
                 key=f"ver_{platform}",
                 label_visibility="collapsed",
             )
             st.download_button(
-                f"下载 {PLATFORM_NAMES.get(platform, platform)} 版",
+                f"⬇️ 下载{name}版",
                 data=text,
                 file_name=f"{platform}.md",
                 mime="text/markdown",
@@ -266,11 +421,11 @@ def _render_report(result) -> None:
     cols[3].metric("可疑句数", quality.checks.get("可疑句数", 0))
     cols[4].metric("敏感词命中", compliance.checks.get("总命中数", 0))
 
-    st.subheader("事实自查（fact_scan）")
+    st.markdown('<div class="sec">事实自查 · fact_scan</div>', unsafe_allow_html=True)
     hits = result.fact_report.get("命中", [])
     if hits:
         st.caption(
-            f"共 {len(hits)} 句包含具体数字但没有交代出处，已在句末标注 `[待核实]`。"
+            f"共 {len(hits)} 句含具体数字却没有交代出处，已在句末标注 `[待核实]`。"
             " 这一步是启发式规则，宁可多标也不漏标，最终由人判断。"
         )
         st.dataframe(
@@ -283,16 +438,16 @@ def _render_report(result) -> None:
                 }
                 for h in hits
             ],
-            width='stretch',
+            width="stretch",
             hide_index=True,
         )
     else:
         st.success("没有发现需要核实的事实性表述。")
 
-    st.subheader("合规自查（compliance_scan）")
+    st.markdown('<div class="sec">合规自查 · compliance_scan</div>', unsafe_allow_html=True)
     merged = compliance.extra.get("merged_hits", []) if compliance.extra else []
     if merged:
-        st.caption("命中的词会给出替换建议；按平台分别统计，合并去重后如下。")
+        st.caption("命中的词会给出替换建议；按平台分别扫描，合并去重后如下。")
         st.dataframe(
             [
                 {
@@ -306,7 +461,7 @@ def _render_report(result) -> None:
                 }
                 for h in merged
             ],
-            width='stretch',
+            width="stretch",
             hide_index=True,
         )
     else:
@@ -320,14 +475,15 @@ def _render_report(result) -> None:
 
 
 def _render_outline(result) -> None:
-    st.subheader("分论点大纲")
+    st.markdown('<div class="sec">分论点大纲</div>', unsafe_allow_html=True)
     points = result.outline
-    for i, point in enumerate(points, 1):
-        st.markdown(f"**{i}.** {point}")
-    if not points:
+    if points:
+        for i, point in enumerate(points, 1):
+            st.markdown(f"**{i}.** {point}")
+    else:
         st.warning(result.stages["outline"].warnings or "大纲为空")
 
-    st.subheader("标题候选（按规则打分排序）")
+    st.markdown('<div class="sec">标题候选 · 按规则打分排序</div>', unsafe_allow_html=True)
     ranking = result.titles
     if ranking:
         st.dataframe(
@@ -341,18 +497,37 @@ def _render_outline(result) -> None:
                 }
                 for t in ranking
             ],
-            width='stretch',
+            width="stretch",
             hide_index=True,
         )
         best = ranking[0]
         st.success(f"推荐标题：**{best['title']}**（{best['score']} 分）")
+        with st.expander("分项得分明细（第一名）", expanded=False):
+            st.json(best["breakdown"])
+            st.caption(f"改进建议：{best['suggestions']}")
     else:
         st.warning("标题阶段没有产出可用候选。")
 
-    with st.expander("分项得分明细（第一名）", expanded=False):
-        if ranking:
-            st.json(ranking[0]["breakdown"])
-            st.caption(f"改进建议：{ranking[0]['suggestions']}")
+
+def _render_stage_table(result) -> None:
+    """阶段一览：状态、耗时、校验项。答辩时这一块最能说明「流程可控」。"""
+    rows = []
+    for name, output in result.stages.items():
+        rows.append(
+            {
+                "阶段": name,
+                "状态": _STATUS_BADGE.get(output.status, output.status.value),
+                "耗时(ms)": output.elapsed_ms,
+                "重试": output.attempts,
+                "校验项": json.dumps(output.checks, ensure_ascii=False, default=str),
+                "提醒": "；".join(output.warnings),
+            }
+        )
+    st.dataframe(rows, width="stretch", hide_index=True)
+    st.caption(
+        "重试次数 > 1 表示该阶段首次输出未达标、按预算重试过；"
+        "「降级」表示预算用尽仍不达标，但已带着标注继续往下走。"
+    )
 
 
 def _export_markdown(job: Job, result, elapsed: float) -> str:
@@ -396,7 +571,8 @@ def _export_markdown(job: Job, result, elapsed: float) -> str:
     for h in merged:
         lines.append(f"- 敏感词：{h['word']} → 建议改为「{h['suggestion']}」")
 
-    lines += ["", "## 阶段记录", "", "| 阶段 | 状态 | 耗时(ms) | 重试 | 提醒 |", "| --- | --- | --- | --- | --- |"]
+    lines += ["", "## 阶段记录", "",
+              "| 阶段 | 状态 | 耗时(ms) | 重试 | 提醒 |", "| --- | --- | --- | --- | --- |"]
     for name, output in result.stages.items():
         warn = "；".join(output.warnings).replace("|", "/")
         lines.append(
@@ -411,11 +587,38 @@ def _export_markdown(job: Job, result, elapsed: float) -> str:
 # ---------------------------------------------------------------------------
 
 
+def _intro() -> None:
+    """未提交时的引导：三步流程卡片，比一段说明文字更好读。"""
+    steps = [
+        ("01", "输入一个选题", "选题 + 目标平台 + 风格 + 篇幅，四个参数就够了"),
+        ("02", "六个阶段自动跑", "大纲 → 正文 → 质检 → 标题 → 改写 → 合规，每步独立校验"),
+        ("03", "拿到可直接用的成品", "长文 + 三平台版本 + 自查报告，可一键导出 Markdown"),
+    ]
+    cols = st.columns(3)
+    for col, (num, title, desc) in zip(cols, steps):
+        with col:
+            st.markdown(
+                f'<div class="card"><div class="n">STEP {num}</div>'
+                f"<h4>{title}</h4><p>{desc}</p></div>",
+                unsafe_allow_html=True,
+            )
+
+
 def main() -> None:
     st.title("✍️ 自媒体内容工厂")
-    st.caption(
-        "一次输入选题，产出「一份长文 + 三个平台版本 + 一份自查报告」。"
-        "六个阶段固定编排，每阶段都有独立校验与重试预算——生成交给模型，判定交给代码。"
+    st.markdown(
+        '<div class="hero">'
+        "<p>输入一个选题，产出<strong>「一篇长文 + 三个平台版本 + 一份自查报告」</strong>。"
+        "六个阶段固定编排，每阶段都有独立校验与重试预算——"
+        "<strong>生成交给模型，判定交给代码</strong>。</p>"
+        '<div class="chips">'
+        '<span class="chip">六阶段流水线</span>'
+        '<span class="chip">7 个本地工具</span>'
+        '<span class="chip">事实自查 · [待核实]</span>'
+        '<span class="chip">敏感词 AC 自动机</span>'
+        '<span class="chip grey">离线模式不耗 token</span>'
+        "</div></div>",
+        unsafe_allow_html=True,
     )
 
     params = _sidebar()
@@ -426,13 +629,11 @@ def main() -> None:
             value="自媒体内容创作的效率提升",
             placeholder="例如：小团队如何用 AI 工具提升内容产能",
         )
-        submitted = st.form_submit_button("开始生成", type="primary", width='stretch')
+        submitted = st.form_submit_button("开始生成", type="primary", width="stretch")
 
     if not submitted:
-        st.info(
-            "填好选题后点「开始生成」。"
-            "第一次用建议把后端切到「离线演示」——13 毫秒就能看到完整结果，不花一分钱。"
-        )
+        _intro()
+        st.caption("第一次用建议把后端切到「离线演示」——13 毫秒看到完整结果，不花一分钱。")
         return
 
     if not topic.strip():
@@ -469,22 +670,10 @@ def main() -> None:
         "整体状态",
         "❌ 有失败" if result.failed else ("⚠️ 有降级" if result.degraded else "✅ 全部通过"),
     )
-
-    if result.failed:
-        bad = [n for n, o in result.stages.items() if o.status is StageStatus.FAILED]
-        st.error(f"有阶段失败：{'、'.join(bad)}。结果可能不完整。")
-    elif result.degraded:
-        st.warning(
-            "有阶段降级："
-            + "；".join(
-                f"{n}（{'；'.join(o.warnings[:2])}）"
-                for n, o in result.stages.items()
-                if o.status is StageStatus.DEGRADED
-            )
-        )
+    _banner(result)
 
     tab_versions, tab_report, tab_outline, tab_stages = st.tabs(
-        ["③ 三平台版本", "④ 自查报告", "⑤ 大纲与标题", "⑥ 阶段记录"]
+        ["🎯 ③ 三平台版本", "🔍 ④ 自查报告", "🧭 ⑤ 大纲与标题", "⏱ ⑥ 阶段记录"]
     )
     with tab_versions:
         _render_versions(result)
@@ -502,8 +691,12 @@ def main() -> None:
         file_name=f"content_factory_{job.job_id[:8]}.md",
         mime="text/markdown",
         type="primary",
+        width="stretch",
     )
-    st.caption(f"任务号 `{job.job_id}` —— 复现问题时带上它，日志能对上。")
+    st.markdown(
+        f'<div class="foot">任务号 <code>{job.job_id}</code> — 复现问题时带上它，日志能对上。</div>',
+        unsafe_allow_html=True,
+    )
 
 
 main()

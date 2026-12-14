@@ -310,6 +310,7 @@ registry.register(
 | `MAX_TOOL_ROUNDS` | 单次问答最多工具轮数 | `6` |
 | `MS_AGENT_CONFIG` | `ms-agent` 的 YAML 路径 | `./agents/agent.yaml` |
 | `SYSTEM_PROMPT` | 系统提示词（留空则用内置默认） | 空 |
+| `DEFAULT_BACKEND` | 界面默认后端：`ms_agent` / `openai_compat` / `mock` | `ms_agent` |
 
 **`agents/agent.yaml` 有四件事必须同时对**，否则工具会静默不加载（这是本项目踩得最深的坑）：
 

@@ -1,0 +1,14 @@
+# 界面主题：只改配色与字体，不改任何业务配置
+[theme]
+primaryColor = "#c8492a"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f7f8fa"
+textColor = "#1b2130"
+font = "sans serif"
+
+[server]
+headless = true
+runOnSave = false
+
+[browser]
+gatherUsageStats = false

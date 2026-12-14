@@ -267,26 +267,32 @@ class MockAgent:
         # 取区间的中间偏上位置，给语料循环留出上下浮动空间
         target = int(min_len + (max_len - min_len) * 0.6)
 
+        # 按平台要求的段落数分段，而不是每 3 句硬切一刀：
+        # 规则里写着「5-15 段」，正文却出来 30 段，界面上会被一眼看出没守规矩。
+        para_range = re.search(r'段落数：(\d+)-(\d+) 段', prompt)
+        target_paras = 6
+        if para_range:
+            low, high = int(para_range.group(1)), int(para_range.group(2))
+            target_paras = max(2, min(high, round((low + high) / 2)))
+
         tag_count = int(_extract(prompt, r'加 (\d+) 个话题标签') or 0)
         allow_emoji = '可以使用少量 emoji' in prompt
         use_heading = '可以用三级小标题' in prompt
 
-        blocks: List[str] = []
-        filled = _cjk_len('')
-        sentence_pool = list(pool)
+        sentences: List[str] = []
+        filled = 0
         i = 0
-        para: List[str] = []
         while filled < target:
-            sentence = sentence_pool[i % len(sentence_pool)]
+            sentence = pool[i % len(pool)]
             i += 1
-            para.append(sentence)
+            sentences.append(sentence)
             filled += _cjk_len(sentence)
-            # 每 3-4 句断一段，让段落数看起来正常
-            if len(para) >= 3:
-                blocks.append(''.join(para))
-                para = []
-        if para:
-            blocks.append(''.join(para))
+
+        # 均分成 target_paras 段，段落数与平台规则对齐
+        size = max(1, -(-len(sentences) // target_paras))  # 向上取整
+        blocks: List[str] = [
+            ''.join(sentences[i:i + size]) for i in range(0, len(sentences), size)
+        ]
 
         if use_heading:
             blocks.insert(0, '### 先想清楚要解决什么')
