@@ -69,6 +69,8 @@ html, body, [class*="css"]{
 }
 .block-container{padding-top:2.2rem; padding-bottom:3rem; max-width:1180px;}
 #MainMenu, footer{visibility:hidden;}   /* 去掉无关的默认脚注 */
+[data-testid="stAppDeployButton"]{display:none;}  /* 演示时不显示 Deploy */
+[data-testid="stStatusWidget"]{display:none;}     /* 隐藏右下角运行状态圆点 */
 
 /* 顶部主标题：加大字号与字重，去掉默认的弱化色 */
 h1{
@@ -88,14 +90,17 @@ section[data-testid="stSidebar"] div[data-testid="stSelectbox"],
 section[data-testid="stSidebar"] div[data-testid="stMultiSelect"]{
   margin-bottom:.55rem;
 }
-/* 多选标签改成浅底描边，避免三块实心红压过主按钮 */
-span[data-baseweb="tag"]{
+/* 多选标签改成浅底描边，避免三块实心红压过主按钮。
+   Streamlit 1.68 的标签元素是 span[data-tag]（老的 data-baseweb="tag" 已不生效）。 */
+span[data-tag]{
   background:var(--accent-soft) !important;
   border:1px solid #f0d9d1 !important;
-  color:var(--accent) !important;
+  border-radius:999px !important;
   font-weight:600;
 }
-span[data-baseweb="tag"] svg{ fill:var(--accent) !important; }
+span[data-tag], span[data-tag] span, span[data-tag] div{ color:var(--accent) !important; }
+span[data-tag] button{ background:transparent !important; }
+span[data-tag] button svg{ fill:var(--accent) !important; }
 section[data-testid="stSidebar"] .block-container{padding-top:1.6rem;}
 section[data-testid="stSidebar"] h2{
   font-size:.82rem !important; letter-spacing:.08em; text-transform:uppercase;
@@ -258,11 +263,13 @@ def _sidebar() -> dict:
 
         st.markdown("## ② 环境自检")
         key = os.getenv("DASHSCOPE_API_KEY", "")
+        model = os.getenv('MODEL_NAME', 'qwen-plus')
         if key.startswith("sk-") and len(key) > 20:
-            st.success(f"API Key 已配置（{key[:6]}…{key[-4:]}）")
+            st.success("API Key 已配置")
+            st.caption(f"`{key[:6]}…{key[-4:]}` · 模型 `{model}`")
         else:
             st.warning("未读到 DASHSCOPE_API_KEY，可切「离线演示」。")
-        st.caption(f"模型：`{os.getenv('MODEL_NAME', 'qwen-plus')}`")
+            st.caption(f"模型 `{model}`")
 
         if backend != "mock":
             st.info("一次完整生成约 8–12 次调用、数分钟。只想看界面就切「离线演示」。")
@@ -387,7 +394,7 @@ def _render_versions(result) -> None:
     for tab, (platform, text) in zip(tabs, versions.items()):
         with tab:
             name = PLATFORM_NAMES.get(platform, platform)
-            spec_check = result.stages["adapt"].checks.get(name, {})
+            spec_check = result.stages["adapt"].checks.get(platform, {})
             cols = st.columns(4)
             cols[0].metric("中文字数", spec_check.get("中文字数", 0))
             cols[1].metric("平台区间", spec_check.get("区间", "-"))

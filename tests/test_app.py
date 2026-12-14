@@ -112,3 +112,28 @@ def test_empty_topic_shows_error_not_crash():
 
     assert not at.exception
     assert any('选题不能为空' in e.value for e in at.error)
+
+
+def test_platform_versions_show_real_check_numbers():
+    """平台子页签里的指标必须读到 adapt 的检查结果。
+
+    回归：adapt 曾把 checks 键写成显示名（「抖音口播」），前端按平台代号查
+    （「douyin」）查不到，界面显示「中文字数 0 / 平台区间 - / 是否达标 否」，
+    功能其实正常，只是数字没接上。
+    """
+    at = _fresh_app()
+    _switch_to_mock(at)
+    at.text_input[0].set_value('检查平台版本指标是否接上')
+    at.button[0].click()
+    at.run()
+
+    assert not at.exception
+    ranges = [m.value for m in at.metric if m.label == '平台区间']
+    assert len(ranges) == 3, f'三个平台版本都应有区间指标，实际 {ranges}'
+    for value in ranges:
+        assert value != '-', f'平台区间没读到：{ranges}'
+        low, _, high = value.partition('-')
+        assert low.isdigit() and high.isdigit(), f'区间格式异常：{value}'
+
+    chars = [m.value for m in at.metric if m.label == '中文字数']
+    assert all(str(c).isdigit() and int(c) > 0 for c in chars), f'字数没读到：{chars}'

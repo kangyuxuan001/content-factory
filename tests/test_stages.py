@@ -164,7 +164,7 @@ def test_adapt_versions_differ_per_platform():
 def test_adapt_with_single_platform_still_works():
     result = _run(MockAgent(), _job(platforms=['douyin']))
     assert list(result.versions) == ['douyin']
-    assert result.stages['adapt'].checks['抖音口播']['达标'] is True
+    assert result.stages['adapt'].checks['douyin']['达标'] is True
 
 
 # ---------------------------------------------------------------------------

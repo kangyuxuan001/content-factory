@@ -100,12 +100,15 @@ def run(ctx: PipelineContext) -> StageOutput:
         # 用工具核对是否真的落在字数区间内（模型经常超长）
         stat = ctx.call_tool('word_stat', {'text': text}) if text else {}
         chars = stat.get('中文字数', 0) if isinstance(stat, dict) else 0
-        checks[name] = {
+        # 用平台代号（wechat / xiaohongshu / douyin）做键，不要用显示名：
+        # 显示名会带「口播」这类后缀，前端按 PLATFORM_NAMES 查就查不到，
+        # 表现为字数显示 0、区间显示「-」。
+        checks[platform] = {
             '中文字数': chars,
             '区间': f'{spec.get("min_len")}-{spec.get("max_len")}',
             '达标': spec.get('min_len', 0) <= chars <= spec.get('max_len', 10 ** 6),
         }
-        if chars and not checks[name]['达标']:
+        if chars and not checks[platform]['达标']:
             warnings.append(
                 f'{name}版 {chars} 字，超出区间 {spec.get("min_len")}-{spec.get("max_len")}'
             )
