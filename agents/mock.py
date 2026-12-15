@@ -408,6 +408,9 @@ class MockAgent:
         seed: 随机种子，保证多次运行结果一致。
     """
 
+    #: 无共享可变状态，正文分段 / 平台改写可被多线程并发调用
+    supports_concurrency = True
+
     def __init__(
         self,
         fail_stages: Optional[Iterable[str]] = None,

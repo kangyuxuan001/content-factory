@@ -233,6 +233,42 @@ div[data-testid="stDataFrame"]{border:1px solid var(--line); border-radius:13px;
 }
 .pipe-step:last-child::after{display:none;}
 
+/* 运行中的六阶段时间线：每完成一步点亮一格 */
+.timeline{display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px; margin:.6rem 0 1rem;}
+.tl-step{
+  position:relative; display:flex; flex-direction:column; gap:4px; overflow:hidden;
+  padding:10px 12px; border-radius:12px;
+  border:1px solid var(--line); background:rgba(148,163,184,.05);
+  transition:border-color .3s ease, background .3s ease, box-shadow .3s ease;
+}
+.tl-step .tl-no{font-size:.66rem; font-weight:800; letter-spacing:.12em; color:var(--ink-3);}
+.tl-step .tl-name{font-size:.86rem; font-weight:700; color:var(--ink-3);}
+.tl-step .tl-bar{position:absolute; left:0; bottom:0; height:2px; width:0; background:var(--accent); transition:width .35s ease;}
+.tl-step.is-running{
+  border-color:rgba(94,234,212,.55);
+  background:linear-gradient(160deg,rgba(94,234,212,.12),rgba(167,139,250,.06));
+  animation:tl-pulse 1.2s ease-in-out infinite;
+}
+.tl-step.is-running .tl-no,.tl-step.is-running .tl-name{color:var(--accent);}
+.tl-step.is-running .tl-bar{width:100%; animation:tl-loading 1.2s ease-in-out infinite;}
+.tl-step.is-done{border-color:rgba(52,211,153,.45); background:linear-gradient(160deg,rgba(52,211,153,.12),rgba(20,28,48,.2));}
+.tl-step.is-done .tl-no{color:var(--ok);}
+.tl-step.is-done .tl-name{color:var(--ink);}
+.tl-step.is-done .tl-bar{width:100%; background:var(--ok);}
+.tl-step.is-warn{border-color:rgba(251,191,36,.45); background:rgba(251,191,36,.08);}
+.tl-step.is-warn .tl-no{color:var(--warn);}
+.tl-step.is-warn .tl-name{color:var(--ink);}
+.tl-step.is-warn .tl-bar{width:100%; background:var(--warn);}
+.tl-step.is-err{border-color:rgba(251,113,133,.45); background:rgba(251,113,133,.08);}
+.tl-step.is-err .tl-no{color:var(--err);}
+.tl-step.is-err .tl-name{color:var(--ink);}
+.tl-step.is-err .tl-bar{width:100%; background:var(--err);}
+@keyframes tl-pulse{
+  0%,100%{box-shadow:0 0 0 1px rgba(94,234,212,.15),0 0 14px rgba(94,234,212,.14);}
+  50%{box-shadow:0 0 0 1px rgba(94,234,212,.42),0 0 26px rgba(94,234,212,.32);}
+}
+@keyframes tl-loading{0%{opacity:.35;}50%{opacity:1;}100%{opacity:.35;}}
+
 /* 卡片 */
 .card{
   position:relative; overflow:hidden;
@@ -299,6 +335,41 @@ _PLATFORM_ICON = {"wechat": "🟢", "xiaohongshu": "🔴", "douyin": "⚫"}
 
 #: 每个真实后端需要哪个包才能跑（mock 不需要）
 _BACKEND_MODULE = {"ms_agent": "ms_agent", "openai_compat": "openai"}
+
+#: 运行中六阶段时间线的显示顺序：(阶段代号, 序号, 短名)
+_TIMELINE_STAGES = [
+    ("outline", "01", "大纲"),
+    ("body", "02", "正文"),
+    ("quality", "03", "质检"),
+    ("title", "04", "标题"),
+    ("adapt", "05", "改写"),
+    ("compliance", "06", "合规"),
+]
+
+_STAGE_SHORT = {key: label for key, _, label in _TIMELINE_STAGES}
+
+#: 阶段状态 → 时间线节点样式
+_TIMELINE_CLASS = {
+    StageStatus.PENDING: "is-pending",
+    StageStatus.RUNNING: "is-running",
+    StageStatus.PASSED: "is-done",
+    StageStatus.DEGRADED: "is-warn",
+    StageStatus.FAILED: "is-err",
+}
+
+
+def _timeline_html(states: dict) -> str:
+    """六阶段进度时间线的 HTML。``states`` 为 阶段代号 → StageStatus。"""
+    cells = []
+    for key, no, name in _TIMELINE_STAGES:
+        style = _TIMELINE_CLASS.get(states.get(key, StageStatus.PENDING), "is-pending")
+        cells.append(
+            f'<div class="tl-step {style}">'
+            f'<span class="tl-no">{no} · {key.upper()}</span>'
+            f'<span class="tl-name">{name}</span>'
+            f'<span class="tl-bar"></span></div>'
+        )
+    return '<div class="timeline">' + "".join(cells) + "</div>"
 
 
 def _module_available(name: str) -> bool:
@@ -458,23 +529,33 @@ def _get_agent(backend: str):
 
 
 def _run_pipeline(job: Job, backend: str) -> tuple:
-    """跑流水线并实时更新进度条。返回 (结果, 耗时)。"""
+    """跑流水线并实时更新六阶段时间线 + 进度条。返回 (结果, 耗时)。"""
     agent = _get_agent(backend)
     registry = build_default_registry()
     pipe = Pipeline(agent, registry)
 
-    total = 6
+    total = len(_TIMELINE_STAGES)
+    states = {key: StageStatus.PENDING for key, _, _ in _TIMELINE_STAGES}
+    timeline = st.empty()
     progress = st.progress(0.0, text="准备中…")
     slot = st.empty()
 
+    def paint_timeline() -> None:
+        timeline.markdown(_timeline_html(states), unsafe_allow_html=True)
+
+    paint_timeline()
     done = {"n": 0}
 
     def on_event(event) -> None:
-        label = event.stage
+        label = _STAGE_SHORT.get(event.stage, event.stage)
         if event.status is StageStatus.RUNNING:
+            states[event.stage] = StageStatus.RUNNING
+            paint_timeline()
             progress.progress(done["n"] / total, text=f"正在执行：{label}")
             return
         if event.status in (StageStatus.PASSED, StageStatus.DEGRADED, StageStatus.FAILED):
+            states[event.stage] = event.status
+            paint_timeline()
             done["n"] = min(total, done["n"] + 1)
             badge = _STATUS_BADGE.get(event.status, event.status)
             progress.progress(done["n"] / total, text=f"{label} {badge}")
@@ -485,6 +566,7 @@ def _run_pipeline(job: Job, backend: str) -> tuple:
     result = pipe.run(job, on_event=on_event)
     elapsed = time.perf_counter() - started
 
+    paint_timeline()
     progress.progress(1.0, text=f"完成，用时 {elapsed:.1f}s")
     slot.empty()
     return result, elapsed

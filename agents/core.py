@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -82,9 +83,15 @@ class AgentError(RuntimeError):
 
 
 class BaseAgent(ABC):
-    """智能体统一接口。上层业务只依赖这四个方法。"""
+    """智能体统一接口。上层业务只依赖这四个方法。
+
+    ``supports_concurrency`` 表示该智能体能否被多线程同时调用：
+    阶段内部（正文分段、平台改写）会据此决定是否并发，未声明的保持串行。
+    """
 
     name: str = "base"
+    #: 是否允许 ``chat`` 被多个线程同时调用（子类按自身线程安全性声明）
+    supports_concurrency: bool = False
 
     @abstractmethod
     def chat(self, message: str, history: Optional[List[Dict[str, str]]] = None) -> str:
@@ -107,6 +114,8 @@ class OpenAICompatAgent(BaseAgent):
     """
 
     name = "openai_compat"
+    #: OpenAI 客户端（底层 httpx）支持多线程并发调用
+    supports_concurrency = True
 
     def __init__(self, config: Optional[AgentConfig] = None,
                  registry: Optional[ToolRegistry] = None) -> None:
@@ -114,21 +123,28 @@ class OpenAICompatAgent(BaseAgent):
         self.config = config or AgentConfig()
         self.registry = registry or build_default_registry()
         self._client = None
+        self._client_lock = threading.Lock()
 
     def _get_client(self):
+        # 双重检查：正文分段 / 平台改写会多线程同时首次调用，
+        # 用锁避免并发重复构造客户端。
         if self._client is None:
-            if self.config.missing_key():
-                raise AgentError(
-                    "缺少 DASHSCOPE_API_KEY。请复制 .env.example 为 .env 并填入 API Key。"
-                )
-            try:
-                from openai import OpenAI
-            except ImportError as exc:
-                raise AgentError("缺少依赖 openai，请执行 pip install -r requirements.txt") from exc
-            self._client = OpenAI(
-                api_key=self.config.api_key,
-                base_url=self.config.base_url,
-            )
+            with self._client_lock:
+                if self._client is None:
+                    if self.config.missing_key():
+                        raise AgentError(
+                            "缺少 DASHSCOPE_API_KEY。请复制 .env.example 为 .env 并填入 API Key。"
+                        )
+                    try:
+                        from openai import OpenAI
+                    except ImportError as exc:
+                        raise AgentError(
+                            "缺少依赖 openai，请执行 pip install -r requirements.txt"
+                        ) from exc
+                    self._client = OpenAI(
+                        api_key=self.config.api_key,
+                        base_url=self.config.base_url,
+                    )
         return self._client
 
     def available_tools(self) -> List[str]:
@@ -229,6 +245,9 @@ class MsAgentAgent(BaseAgent):
     """
 
     name = "ms_agent"
+    #: LLMAgent 在实例上保存 session_log / runtime / config 等运行期状态，
+    #: 多线程共用同一实例会互相覆盖，因此不声明并发，阶段内部退化为串行。
+    supports_concurrency = False
 
     def __init__(self, config: Optional[AgentConfig] = None,
                  registry: Optional[ToolRegistry] = None,
