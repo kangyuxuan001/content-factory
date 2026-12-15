@@ -46,6 +46,19 @@ if errorlevel 1 (
   echo     界面里请先用「离线演示」，或执行：pip install ms-agent
 )
 
+REM ---- 1.5 没配 Key 时默认走「离线演示」，避免首次打开就红字 ----
+set "HASKEY="
+if defined DASHSCOPE_API_KEY set "HASKEY=1"
+if not defined HASKEY if exist ".env" (
+  findstr /b /r /c:"DASHSCOPE_API_KEY=sk-" ".env" >nul 2>&1
+  if not errorlevel 1 set "HASKEY=1"
+)
+if not defined HASKEY (
+  set "DEFAULT_BACKEND=mock"
+  echo [i] 没检测到 DASHSCOPE_API_KEY，默认使用「离线演示」后端（不联网、不耗 token）。
+  echo     想用真实模型：把 Key 写进同目录 .env，或在界面侧栏把后端切回 ModelScope-Agent。
+)
+
 REM ---- 2. 找空闲端口：8501 起，最多试到 8510 ----
 set "PORT=8501"
 :findport
