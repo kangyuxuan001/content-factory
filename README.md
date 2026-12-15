@@ -87,12 +87,15 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-编辑 `.env`，至少填 Key：
+编辑 `.env`，至少填 Key，并保留主线后端要用的 `MS_AGENT_CONFIG`（`.env.example` 已默认启用）：
 
 ```dotenv
 DASHSCOPE_API_KEY=sk-你的key
 MODEL_NAME=qwen-plus
+MS_AGENT_CONFIG=./agents/agent.yaml
 ```
+
+> 少写 `MS_AGENT_CONFIG` 时，切到 `ModelScope-Agent` 后端会报「ms_agent 后端需要在 .env 中设置 MS_AGENT_CONFIG」，四个依赖模型的阶段会全部失败。
 
 > ⚠️ **不要把真实 key 提交到仓库**。`.env` 已在 `.gitignore` 里，仓库只有 `.env.example`。
 > 已经有 Key 可以跳过这一步——**没有 Key 也能跑离线演示**。
