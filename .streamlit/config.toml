@@ -1,9 +1,9 @@
-# 界面主题：只改配色与字体，不改任何业务配置
+# 界面主题：深色科技风，只改配色与字体，不改任何业务配置
 [theme]
-primaryColor = "#c8492a"
-backgroundColor = "#ffffff"
-secondaryBackgroundColor = "#f7f8fa"
-textColor = "#1b2130"
+primaryColor = "#38bdf8"
+backgroundColor = "#0a0e18"
+secondaryBackgroundColor = "#141b2b"
+textColor = "#e8eefb"
 font = "sans serif"
 
 [server]
